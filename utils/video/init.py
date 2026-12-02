@@ -1,29 +1,36 @@
 """
-Video production toolkit for The Vault.
-This package contains the structured scene, narration, asset, subtitle, and render pipeline
-used to turn a story pitch + script into a 90-second social-video artifact.
+Internal video-production package for The Vault.
 """
 
+from .character_continuity import build_scene_prompt, character_manifest
 from .models import (
     AssetSpec,
+    CharacterProfile,
     NarrationCue,
-    RenderResult,
-    Scene,
-    VideoProject,
     QualityReport,
+    RenderResult,
+    RenderStatus,
+    Scene,
     VideoJobStatus,
+    VideoJobState,
+    VideoProject,
 )
 from .script_planner import build_video_project_from_script
 from .orchestrator import VideoProductionOrchestrator
 
 __all__ = [
     "AssetSpec",
+    "CharacterProfile",
     "NarrationCue",
-    "RenderResult",
-    "Scene",
-    "VideoProject",
     "QualityReport",
+    "RenderResult",
+    "RenderStatus",
+    "Scene",
     "VideoJobStatus",
+    "VideoJobState",
+    "VideoProject",
+    "build_scene_prompt",
+    "character_manifest",
     "build_video_project_from_script",
     "VideoProductionOrchestrator",
 ]
