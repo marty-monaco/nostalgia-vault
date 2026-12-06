@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Vault CMS</title>
+  <style>
+    body { max-width: 960px; margin: 2rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; }
+    section { border-top: 1px solid #ccc; padding: 1rem 0; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 140px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .error { color: #a00; }
+    .success { color: #075; }
+  </style>
+</head>
+<body>
+  <h1>🏛️ The Vault CMS</h1>
+  <p>Educational Story Architecture &amp; Production Pipeline</p>
+  <p id="status" role="status"></p>
+
+  <section>
+    <h2>1. Load curriculum</h2>
+    <label for="curriculum">Paste curriculum text</label>
+    <textarea id="curriculum" placeholder="Paste at least 100 characters of curriculum text"></textarea>
+    <p>Or enter a textbook URL to crawl:</p>
+    <input id="url" type="url" size="60" placeholder="https://openstax.org/…">
+    <button id="ingest">Normalize / fetch curriculum</button>
+    <pre id="payload-preview"></pre>
+  </section>
+
+  <section>
+    <h2>2. Generate story pitches</h2>
+    <label for="domain">Metaphor domain</label>
+    <select id="domain">
+      {% for domain in domains %}
+      <option value="{{ domain }}">{{ domain }}</option>
+      {% endfor %}
+    </select>
+    <button id="orchestrate">Generate three pitches</button>
+    <div id="pitches"></div>
+  </section>
+
+  <section>
+    <h2>3. Generate script and assessment</h2>
+    <label for="topic">Topic</label>
+    <input id="topic" value="Curriculum topic">
+    <button id="produce">Generate with Gemini</button>
+    <pre id="output"></pre>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let curriculum = "";
+    let pitches = [];
+    let selectedPitch = null;
+
+    function showStatus(message, isError = false) {
+      $("status").textContent = message;
+      $("status").className = isError ? "error" : "success";
+    }
+
+    async function postJson(path, body) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request failed.");
+      return result;
+    }
+
+    $("ingest").addEventListener("click", async () => {
+      try {
+        const result = await postJson("/api/ingest", {
+          text: $("curriculum").value,
+          url: $("url").value
+        });
+        curriculum = result.payload;
+        $("payload-preview").textContent =
+          `${curriculum.length.toLocaleString()} characters loaded.\n\n` +
+          curriculum.slice(0, 1500);
+        pitches = [];
+        selectedPitch = null;
+        $("pitches").replaceChildren();
+        showStatus("Curriculum loaded.");
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
+
+    $("orchestrate").addEventListener("click", async () => {
+      try {
+        const result = await postJson("/api/orchestrate", {
+          curriculum,
+          domain: $("domain").value
+        });
+        pitches = result.pitches;
+        const list = document.createElement("ol");
+        pitches.forEach((pitch, index) => {
+          const item = document.createElement("li");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = `Select: ${pitch.title}`;
+          button.addEventListener("click", () => {
+            selectedPitch = pitch;
+            showStatus(`Selected “${pitch.title}”.`);
+          });
+          const detail = document.createElement("p");
+          detail.textContent = `${pitch.domain_category} — ${pitch.hook}`;
+          item.append(button, detail);
+          list.append(item);
+          if (index === 0 && !selectedPitch) selectedPitch = pitch;
+        });
+        $("pitches").replaceChildren(list);
+        showStatus("Three pitches generated. Select one to use below.");
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
+
+    $("produce").addEventListener("click", async () => {
+      try {
+        const result = await postJson("/api/produce", {
+          curriculum,
+          topic: $("topic").value,
+          pitch: selectedPitch
+        });
+        $("output").textContent = result.output;
+        showStatus("Production content generated.");
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
+  </script>
+</body>
+</html>
