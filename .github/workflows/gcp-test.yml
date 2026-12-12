@@ -1,0 +1,24 @@
+name: Test GCP Connection
+
+on: [push] # This triggers the test every time you save code!
+
+permissions:
+  id-token: write # Required to ask for the safety ticket
+  contents: read
+
+jobs:
+  test-handshake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Try Logging into GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Run a Test Cloud Command
+        run: |
+          echo "Success! GitHub was able to walk across the bridge and log in securely!"
