@@ -1,0 +1,50 @@
+name: Deploy Python Website to VM
+
+on:
+  push:
+    branches:
+      - main  # This runs the deploy every time you push code to the main branch!
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 1. Log in securely to Google Cloud
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      # 2. Set up the Google Cloud Command Tools
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      # 3. Copy your Python files directly into your VM
+      - name: Copy Code to VM
+        run: |
+          gcloud compute scp --recurse ./* ${{ secrets.GCP_SERVICE_ACCOUNT }}@${{ secrets.GCP_INSTANCE_IP }}:~/app --zone=us-central1-a --quiet
+
+      # 4. Tell the VM to install dependencies and start your website!
+      - name: Start Website on VM
+        run: |
+          gcloud compute ssh ${{ secrets.GCP_SERVICE_ACCOUNT }}@${{ secrets.GCP_INSTANCE_IP }} --zone=us-central1-a --quiet --command="
+            sudo apt-get update && sudo apt-get install -y python3-pip python3-venv
+            python3 -m venv ~/env
+            source ~/env/bin/activate
+            # If you have a requirements.txt file, we install those packages
+            if [ -f ~/app/requirements.txt ]; then
+              pip3 install -r ~/app/requirements.txt
+            fi
+            # Stop any older version of the site running on port 5000
+            sudo kill -9 \$(sudo lsof -t -i:5000) || true
+            # Start your website in the background!
+            nohup python3 ~/app/main.py > ~/app.log 2>&1 &
+          "
