@@ -30,7 +30,7 @@ jobs:
       # 3. Copy your Python files directly into your VM
       - name: Copy Code to VM
         run: |
-          gcloud compute scp --recurse ./* ${{ secrets.GCP_SERVICE_ACCOUNT }}@${{ secrets.GCP_INSTANCE_IP }}:~/app --zone=us-central1-a --quiet
+          gcloud compute scp --recurse ./* ${{ secrets.GCP_SERVICE_ACCOUNT }}@${{ secrets.GCP_INSTANCE_IP }}:~/app --zone=northamerica-northeast2-b --quiet
 
       # 4. Tell the VM to install dependencies and start your website!
       - name: Start Website on VM
